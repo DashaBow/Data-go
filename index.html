@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>DATA MASTER</title>
+
+<style>
+:root{
+  --bg:#0b0f14;
+  --panel:#101826;
+  --tile:#182338;
+  --tile2:#1e2c46;
+  --ink:#e8f0ff;
+  --muted:#9db0d0;
+  --accent:#63f2a7;
+  --danger:#ff4d6d;
+  --border:#2b3c5f;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background: radial-gradient(1000px 500px at 20% 0%, #101a2a, var(--bg));
+  color:var(--ink);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+
+.frame{
+  width:min(980px, 100%);
+  background:rgba(16,24,38,.85);
+  border:1px solid var(--border);
+  border-radius:16px;
+  overflow:hidden;
+}
+
+header{
+  padding:16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:12px;
+  flex-wrap:wrap;
+}
+h1{ margin:0; letter-spacing:.12em; font-size:28px; }
+.sub{ font-size:12px; color:var(--muted); }
+
+.hud{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.pill{
+  padding:6px 10px;
+  border:1px solid var(--border);
+  border-radius:999px;
+  font-size:12px;
+  color:var(--muted);
+}
+.pill b{ color:var(--ink); }
+
+.btn{
+  border:1px solid var(--border);
+  background:rgba(99,242,167,.15);
+  color:var(--ink);
+  border-radius:10px;
+  padding:8px 12px;
+  cursor:pointer;
+  font-weight:700;
+}
+.btn.secondary{
+  background:rgba(24,35,56,.6);
+  color:var(--muted);
+}
+
+main{ padding:16px; overflow-x:hidden; }
+.start{ display:grid; gap:14px; }
+.start h2{ margin:0; font-size:42px; letter-spacing:.15em; }
+.phases{ font-size:13px; color:var(--muted); }
+
+.screen{ display:none; }
+
+/* ---------- Phase 1 ---------- */
+.boardWrap{
+  display:grid;
+  grid-template-columns:1fr 280px;
+  gap:14px;
+  align-items:start;
+}
+.gridP1{
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  gap:8px;
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:rgba(16,24,38,.7);
+  max-width:100%;
+}
+.cell{
+  aspect-ratio:1/1;
+  background:linear-gradient(180deg,var(--tile),var(--tile2));
+  border:1px solid var(--border);
+  border-radius:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  font-size:14px;
+  white-space:pre;
+  overflow:hidden;
+  user-select:none;
+}
+.cell.revealed{ background:rgba(255,255,255,.05); cursor:default; }
+.bad{ font-size:10px; color:var(--danger); letter-spacing:.08em; }
+
+.side{
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:rgba(16,24,38,.7);
+  display:grid;
+  gap:10px;
+  max-width:100%;
+}
+.side h3{
+  margin:0;
+  font-size:13px;
+  color:var(--muted);
+  letter-spacing:.08em;
+}
+.chip{
+  padding:6px 8px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  font-size:12px;
+  color:var(--muted);
+  display:inline-flex;
+  gap:6px;
+  align-items:center;
+  margin:4px 6px 0 0;
+}
+.chip.on{ color:var(--ink); border-color:var(--accent); }
+
+.status{
+  font-size:12px;
+  color:var(--muted);
+  min-height:32px;
+}
+
+/* ---------- Phase 2 ---------- */
+.tetrisWrap{
+  display:grid;
+  grid-template-columns: 1fr 280px;
+  gap:14px;
+  align-items:start;
+}
+.canvasPanel{
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:rgba(16,24,38,.7);
+  padding:12px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+#tetrisCanvas{
+  background: rgba(0,0,0,.18);
+  border:1px solid rgba(43,60,95,.7);
+  border-radius:10px;
+  image-rendering: pixelated;
+  max-width: 100%;
+  height: auto;
+}
+.panel{
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:rgba(16,24,38,.7);
+  padding:12px;
+  display:grid;
+  gap:10px;
+}
+.row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+}
+.label{ font-size:12px; color:var(--muted); }
+.big{ font-size:18px; letter-spacing:.06em; }
+#nextCanvas{
+  background: rgba(0,0,0,.18);
+  border:1px solid rgba(43,60,95,.7);
+  border-radius:10px;
+  image-rendering: pixelated;
+}
+
+.controls{ display:grid; gap:10px; }
+.ctrlGrid{ display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; }
+.ctrlBtn{
+  border:1px solid var(--border);
+  background:rgba(24,35,56,.6);
+  color:var(--ink);
+  border-radius:12px;
+  padding:12px 10px;
+  font-weight:800;
+  cursor:pointer;
+  user-select:none;
+  touch-action: manipulation;
+}
+.ctrlBtn:active{ transform: translateY(1px); }
+.ctrlBtn.wide{ grid-column: span 3; }
+.smallNote{ font-size:12px; color:var(--muted); line-height:1.35; }
+
+/* ---------- Overlay ---------- */
+.overlay{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.65);
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+}
+.modal{
+  background:rgba(16,24,38,.95);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:18px;
+  width:min(560px, 100%);
+}
+.modal h2{ margin:0 0 6px; letter-spacing:.12em; }
+.modal p{ font-size:13px; color:var(--muted); margin:0; }
+.modal .actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:10px;
+  margin-top:12px;
+  flex-wrap:wrap;
+}
+
+/* Mobile stack */
+@media (max-width: 820px){
+  .boardWrap{ grid-template-columns:1fr; }
+  .tetrisWrap{ grid-template-columns:1fr; }
+}
+</style>
+</head>
+
+<body>
+<div class="frame">
+  <header>
+    <div>
+      <h1>DATA MASTER</h1>
+      <div class="sub" id="phaseSub">Phase 1: Data Mining</div>
+    </div>
+    <div class="hud">
+      <div class="pill" id="pillFound">Found <b id="foundLabel">0/7</b></div>
+      <div class="pill" id="pillLines" style="display:none;">Lines <b id="linesLabelTop">0</b></div>
+      <button class="btn secondary" id="restartBtn" style="display:none;">Restart</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Start screen -->
+    <section class="start" id="startScreen" style="display:grid;">
+      <h2>DATA MASTER</h2>
+      <div class="phases">
+        Phase 1: Data Mining<br>
+        Phase 2: Data Organization
+      </div>
+      <button class="btn" id="startBtn">START</button>
+    </section>
+
+    <!-- Phase 1 -->
+    <section class="screen" id="phase1Screen">
+      <div class="boardWrap">
+        <div class="gridP1" id="p1Grid"></div>
+        <div class="side">
+          <h3>COLLECTED DATA</h3>
+          <div id="p1Chips"></div>
+          <div class="status" id="p1Status">Click a tile to begin mining.</div>
+          <div class="status">
+            ⬛ Empty → No data found<br>
+            ✖ Bad data → System failure
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase 2 -->
+    <section class="screen" id="phase2Screen">
+      <div class="tetrisWrap">
+        <div class="canvasPanel">
+          <canvas id="tetrisCanvas" width="300" height="600" aria-label="Tetris playfield"></canvas>
+        </div>
+
+        <div class="panel">
+          <div class="row">
+            <div>
+              <div class="label">PHASE 2</div>
+              <div class="big">DATA ORGANIZATION</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="label">LINES</div>
+            <div class="big" id="linesLabelSide">0</div>
+          </div>
+
+          <div class="label">NEXT</div>
+          <canvas id="nextCanvas" width="120" height="120"></canvas>
+
+          <div class="controls">
+            <div class="label">CONTROLS</div>
+            <div class="ctrlGrid">
+              <button class="ctrlBtn" id="btnLeft">◀</button>
+              <button class="ctrlBtn" id="btnRotate">⟳</button>
+              <button class="ctrlBtn" id="btnRight">▶</button>
+              <button class="ctrlBtn wide" id="btnDown">▼ (hold)</button>
+            </div>
+            <div class="smallNote">
+              Keyboard: ← → move, ↑ rotate, ↓ soft drop<br>
+              No hard drop. No hold. Speed increases every 10 lines.
+            </div>
+          </div>
+
+          <button class="btn secondary" id="restartPhase2">Restart Phase 2</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2 id="overlayTitle"></h2>
+    <p id="overlayText"></p>
+    <div class="actions" id="overlayActions"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   Overlay helpers
+========================================================= */
+const overlay = document.getElementById("overlay");
+const overlayTitle = document.getElementById("overlayTitle");
+const overlayText = document.getElementById("overlayText");
+const overlayActions = document.getElementById("overlayActions");
+
+function makeBtn(label, secondary, onClick){
+  const b = document.createElement("button");
+  b.className = "btn" + (secondary ? " secondary" : "");
+  b.type = "button";
+  b.textContent = label;
+  b.onclick = onClick;
+  return b;
+}
+function showOverlay(title, text, buttons){
+  overlayTitle.textContent = title;
+  overlayText.textContent = text;
+  overlayActions.innerHTML = "";
+  (buttons || []).forEach(btn => overlayActions.appendChild(btn));
+  overlay.style.display = "flex";
+  overlay.setAttribute("aria-hidden","false");
+}
+function hideOverlay(){
+  overlay.style.display = "none";
+  overlay.setAttribute("aria-hidden","true");
+}
+
+/* =========================================================
+   Screens / header widgets
+========================================================= */
+const startScreen = document.getElementById("startScreen");
+const phase1Screen = document.getElementById("phase1Screen");
+const phase2Screen = document.getElementById("phase2Screen");
+const phaseSub = document.getElementById("phaseSub");
+const restartBtn = document.getElementById("restartBtn");
+
+const pillFound = document.getElementById("pillFound");
+const pillLines = document.getElementById("pillLines");
+const foundLabel = document.getElementById("foundLabel");
+const linesLabelTop = document.getElementById("linesLabelTop");
+
+function showScreen(which){
+  startScreen.style.display = (which==="start") ? "grid" : "none";
+  phase1Screen.style.display = (which==="p1") ? "block" : "none";
+  phase2Screen.style.display = (which==="p2") ? "block" : "none";
+}
+
+/* =========================================================
+   Phase 1: Data Mining (7x7, 17 data tiles, 3 bad data)
+========================================================= */
+const P1_TOTAL = 49;
+const P1_DATA_COUNT = 17;
+const P1_BAD_COUNT = 3;
+
+const TYPES = ["I","O","T","S","Z","J","L"];
+const GLYPH = {
+  I:"▮▮▮▮", O:"▮▮\n▮▮", T:"▮▮▮\n ▮ ",
+  S:" ▮▮\n▮▮ ", Z:"▮▮ \n ▮▮",
+  J:"▮  \n▮▮▮", L:"  ▮\n▮▮▮"
+};
+
+const p1Grid = document.getElementById("p1Grid");
+const p1Chips = document.getElementById("p1Chips");
+const p1Status = document.getElementById("p1Status");
+
+let p1Board = [];
+let p1Found = new Set();
+let p1Locked = false;
+
+function startPhase1(){
+  p1Locked = false;
+  p1Found.clear();
+  foundLabel.textContent = "0/7";
+  p1Status.textContent = "Click a tile to begin mining.";
+
+  p1Chips.innerHTML = "";
+  TYPES.forEach(t=>{
+    const c = document.createElement("div");
+    c.className = "chip";
+    c.id = "chip-" + t;
+    c.innerHTML = `<span style="white-space:pre">${GLYPH[t]}</span>${t}`;
+    p1Chips.appendChild(c);
+  });
+
+  // Generate board
+  p1Board = Array(P1_TOTAL).fill(null).map(()=>({kind:"empty"}));
+  const positions = [...Array(P1_TOTAL).keys()].sort(()=>Math.random()-0.5);
+  const bad = positions.slice(0, P1_BAD_COUNT);
+  const data = positions.slice(P1_BAD_COUNT, P1_BAD_COUNT + P1_DATA_COUNT);
+
+  bad.forEach(i => p1Board[i] = {kind:"bad"});
+  // Guarantee all 7 at least once, then duplicates
+  data.forEach((i, idx) => p1Board[i] = {kind:"data", type: TYPES[idx % TYPES.length]});
+
+  // Render
+  p1Grid.innerHTML = "";
+  p1Board.forEach((_, i) => {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.onclick = () => clickP1(cell, i);
+    p1Grid.appendChild(cell);
+  });
+}
+
+function clickP1(cell, i){
+  if (p1Locked || cell.classList.contains("revealed")) return;
+  cell.classList.add("revealed");
+
+  const item = p1Board[i];
+
+  if (item.kind === "empty"){
+    p1Status.textContent = "No data found.";
+    return;
+  }
+
+  if (item.kind === "bad"){
+    cell.innerHTML = '<span class="bad">✖</span>';
+    p1Locked = true;
+    showOverlay(
+      "BAD DATA",
+      "Corrupt data encountered. Restart Phase 1.",
+      [
+        makeBtn("Close", true, hideOverlay),
+        makeBtn("Restart Phase 1", false, () => { hideOverlay(); startPhase1(); })
+      ]
+    );
+    return;
+  }
+
+  if (item.kind === "data"){
+    cell.textContent = GLYPH[item.type];
+    p1Found.add(item.type);
+    document.getElementById("chip-" + item.type).classList.add("on");
+    foundLabel.textContent = `${p1Found.size}/7`;
+    p1Status.textContent = `Data acquired: ${item.type}`;
+
+    if (p1Found.size === 7){
+      p1Locked = true;
+      showOverlay(
+        "YOU FOUND ALL THE DATA!",
+        "Now it’s time to organize.",
+        [
+          makeBtn("Close", true, hideOverlay),
+          makeBtn("START", false, () => { hideOverlay(); startPhase2(); })
+        ]
+      );
+    }
+  }
+}
+
+/* =========================================================
+   Phase 2: Data Organization (Tetris-like)
+   Spec: 10x20, next preview, 7-bag, clockwise rotation,
+         simple wall-kick (0,-1,+1), soft drop only,
+         lock delay, flash line clear, speed up every 10 lines
+========================================================= */
+const COLS = 10;
+const ROWS = 20;
+
+const tCanvas = document.getElementById("tetrisCanvas");
+const tCtx = tCanvas.getContext("2d");
+const nextCanvas = document.getElementById("nextCanvas");
+const nextCtx = nextCanvas.getContext("2d");
+
+const linesLabelSide = document.getElementById("linesLabelSide");
+const restartPhase2Btn = document.getElementById("restartPhase2");
+
+// On-screen controls
+const btnLeft = document.getElementById("btnLeft");
+const btnRight = document.getElementById("btnRight");
+const btnRotate = document.getElementById("btnRotate");
+const btnDown = document.getElementById("btnDown");
+
+const SHAPES = {
+  I: [
+    [0,0,0,0],
+    [1,1,1,1],
+    [0,0,0,0],
+    [0,0,0,0]
+  ],
+  O: [
+    [1,1],
+    [1,1]
+  ],
+  T: [
+    [0,1,0],
+    [1,1,1],
+    [0,0,0]
+  ],
+  S: [
+    [0,1,1],
+    [1,1,0],
+    [0,0,0]
+  ],
+  Z: [
+    [1,1,0],
+    [0,1,1],
+    [0,0,0]
+  ],
+  J: [
+    [1,0,0],
+    [1,1,1],
+    [0,0,0]
+  ],
+  L: [
+    [0,0,1],
+    [1,1,1],
+    [0,0,0]
+  ]
+};
+
+const COLOR = {
+  I: "#63f2a7",
+  O: "#ffd166",
+  T: "#9db0d0",
+  S: "#7bdff2",
+  Z: "#ff4d6d",
+  J: "#6c8cff",
+  L: "#f7a072"
+};
+
+let g2 = [];
+let bag = [];
+let active = null;
+let nextPiece = null;
+
+let running = false;
+let lines = 0;
+
+let fallInterval = 600;       // start (ms)
+const speedMultiplier = 0.85; // every 10 lines
+const minInterval = 80;
+
+let dropAccum = 0;
+let lastTime = 0;
+
+let softDrop = false;
+
+const lockDelay = 500;  // ms
+let grounded = false;
+let lockAccum = 0;
+
+let clearing = false;
+let clearRows = [];
+let clearAccum = 0;
+const flashDuration = 150;
+
+function startPhase2(){
+  showScreen("p2");
+  phaseSub.textContent = "Phase 2: Data Organization";
+
+  pillFound.style.display = "none";
+  pillLines.style.display = "inline-block";
+  linesLabelTop.textContent = "0";
+
+  restartBtn.style.display = "none";
+  restartPhase2();
+}
+
+function restartPhase2(){
+  hideOverlay();
+
+  g2 = Array.from({length: ROWS}, () => Array(COLS).fill(null));
+  bag = [];
+  active = null;
+  nextPiece = null;
+
+  lines = 0;
+  updateLinesUI();
+
+  fallInterval = 600;
+  dropAccum = 0;
+  grounded = false;
+  lockAccum = 0;
+
+  clearing = false;
+  clearRows = [];
+  clearAccum = 0;
+
+  softDrop = false;
+
+  nextPiece = drawFromBag();
+  spawnActive();
+
+  running = true;
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+}
+
+function updateLinesUI(){
+  linesLabelSide.textContent = String(lines);
+  linesLabelTop.textContent = String(lines);
+}
+
+function loop(now){
+  if (!running) return;
+
+  const dt = now - lastTime;
+  lastTime = now;
+
+  if (clearing){
+    clearAccum += dt;
+    if (clearAccum >= flashDuration){
+      applyLineClear();
+      clearing = false;
+      clearRows = [];
+      clearAccum = 0;
+    }
+    drawAll(true);
+    requestAnimationFrame(loop);
+    return;
+  }
+
+  const interval = softDrop ? Math.max(50, fallInterval * 0.12) : fallInterval;
+  dropAccum += dt;
+
+  // Step down as many times as needed (handles long frames)
+  while (dropAccum >= interval){
+    dropAccum -= interval;
+    stepDown(interval);
+    if (!running) break;
+  }
+
+  drawAll(false);
+  requestAnimationFrame(loop);
+}
+
+function refillBag(){
+  bag = TYPES.slice(); // only shapes found (Phase 2 starts only after all 7 found)
+  for (let i = bag.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [bag[i], bag[j]] = [bag[j], bag[i]];
+  }
+}
+
+function drawFromBag(){
+  if (bag.length === 0) refillBag();
+  const type = bag.pop();
+  return makePiece(type);
+}
+
+function makePiece(type){
+  const shape = SHAPES[type].map(row => row.slice());
+  return {
+    type,
+    shape,
+    x: Math.floor(COLS/2) - Math.ceil(shape[0].length/2),
+    y: -1
+  };
+}
+
+function spawnActive(){
+  active = nextPiece;
+  nextPiece = drawFromBag();
+
+  grounded = false;
+  lockAccum = 0;
+
+  if (collides(active.x, active.y, active.shape)){
+    gameOver();
+  }
+}
+
+function gameOver(){
+  running = false;
+  showOverlay(
+    "ORGANIZATION FAILED",
+    "Data overflow detected. Restart Phase 2.",
+    [
+      makeBtn("Close", true, hideOverlay),
+      makeBtn("Restart Phase 2", false, () => { hideOverlay(); restartPhase2(); })
+    ]
+  );
+}
+
+function collides(x, y, shape){
+  for (let r=0; r<shape.length; r++){
+    for (let c=0; c<shape[r].length; c++){
+      if (!shape[r][c]) continue;
+      const gx = x + c;
+      const gy = y + r;
+      if (gx < 0 || gx >= COLS || gy >= ROWS) return true;
+      if (gy >= 0 && g2[gy][gx]) return true;
+    }
+  }
+  return false;
+}
+
+function stepDown(){
+  if (!active) return;
+
+  const ny = active.y + 1;
+  if (!collides(active.x, ny, active.shape)){
+    active.y = ny;
+    grounded = false;
+    lockAccum = 0;
+    return;
+  }
+
+  // Grounded
+  grounded = true;
+
+  // Accumulate lock delay. Lock is governed by real frame dt in the main loop,
+  // but we don't have dt here. Instead we accumulate lock in the loop using dt:
+  // We implement it by incrementing lockAccum in the loop when grounded.
+  // To keep this consistent, we do the increment in loop indirectly:
+  // We treat each gravity "tick" as time passing; however that can misbehave.
+  // So: we increment lockAccum each frame in loop by dt when grounded.
+  // We'll do that by setting a flag and adding dt in loop.
+  // Implementation: move dt-based lock logic into loop:
+  // -> we already call stepDown in a loop; to do proper lock, we need dt.
+  // Simpler robust approach:
+  // We lock if after a gravity tick we are grounded AND lockAccum >= lockDelay.
+  // We'll update lockAccum in loop below.
+}
+
+function maybeLock(dt){
+  if (!grounded) return;
+  lockAccum += dt;
+  if (lockAccum >= lockDelay){
+    lockPiece();
+  }
+}
+
+function lockPiece(){
+  // Merge active into grid
+  const {shape, x, y, type} = active;
+  for (let r=0; r<shape.length; r++){
+    for (let c=0; c<shape[r].length; c++){
+      if (!shape[r][c]) continue;
+      const gx = x + c;
+      const gy = y + r;
+      if (gy >= 0 && gy < ROWS && gx >= 0 && gx < COLS){
+        g2[gy][gx] = type;
+      }
+    }
+  }
+
+  // Check full rows
+  const full = [];
+  for (let r=0; r<ROWS; r++){
+    let ok = true;
+    for (let c=0; c<COLS; c++){
+      if (!g2[r][c]) { ok = false; break; }
+    }
+    if (ok) full.push(r);
+  }
+
+  if (full.length > 0){
+    clearing = true;
+    clearRows = full;
+    clearAccum = 0;
+    // After flash finishes, applyLineClear will spawn next
+  } else {
+    spawnActive();
+  }
+
+  grounded = false;
+  lockAccum = 0;
+}
+
+function applyLineClear(){
+  const full = clearRows.slice().sort((a,b)=>a-b);
+  const prevLines = lines;
+
+  // Remove from bottom-up to avoid index shift issues
+  for (let i = full.length - 1; i >= 0; i--){
+    g2.splice(full[i], 1);
+  }
+  // Add empty rows on top
+  while (g2.length < ROWS){
+    g2.unshift(Array(COLS).fill(null));
+  }
+
+  lines += full.length;
+  updateLinesUI();
+
+  // Speed up for each 10-line boundary crossed
+  const prevLevel = Math.floor(prevLines / 10);
+  const newLevel  = Math.floor(lines / 10);
+  const gained = Math.max(0, newLevel - prevLevel);
+  if (gained > 0){
+    for (let i=0; i<gained; i++){
+      fallInterval = Math.max(minInterval, Math.floor(fallInterval * speedMultiplier));
+    }
+  }
+
+  spawnActive();
+}
+
+function move(dx){
+  if (!running || clearing || !active) return;
+  const nx = active.x + dx;
+  if (!collides(nx, active.y, active.shape)){
+    active.x = nx;
+    // Reset lock delay on successful move if grounded (norm)
+    if (grounded){
+      lockAccum = 0;
+      grounded = collides(active.x, active.y + 1, active.shape);
+    }
+  }
+}
+
+function rotateCW(){
+  if (!running || clearing || !active) return;
+
+  const rotated = rotateMatrixCW(active.shape);
+
+  // Simple wall-kick: try in place, then left 1, then right 1
+  const kicks = [0, -1, 1];
+  for (const k of kicks){
+    const nx = active.x + k;
+    if (!collides(nx, active.y, rotated)){
+      active.shape = rotated;
+      active.x = nx;
+      if (grounded){
+        lockAccum = 0;
+        grounded = collides(active.x, active.y + 1, active.shape);
+      }
+      return;
+    }
+  }
+}
+
+function rotateMatrixCW(m){
+  const rows = m.length;
+  const cols = m[0].length;
+  const out = Array.from({length: cols}, () => Array(rows).fill(0));
+  for (let r=0; r<rows; r++){
+    for (let c=0; c<cols; c++){
+      out[c][rows - 1 - r] = m[r][c];
+    }
+  }
+  return out;
+}
+
+/* Rendering */
+function blockSize(){
+  return Math.floor(tCanvas.width / COLS);
+}
+
+function drawAll(flash){
+  drawBoard(flash);
+  drawNext();
+}
+
+function drawBoard(flash){
+  const bs = blockSize();
+  tCtx.clearRect(0,0,tCanvas.width,tCanvas.height);
+
+  for (let r=0; r<ROWS; r++){
+    for (let c=0; c<COLS; c++){
+      const x = c*bs;
+      const y = r*bs;
+
+      // base tile
+      tCtx.fillStyle = "rgba(255,255,255,0.035)";
+      tCtx.fillRect(x, y, bs, bs);
+
+      tCtx.strokeStyle = "rgba(43,60,95,0.45)";
+      tCtx.strokeRect(x + 0.5, y + 0.5, bs - 1, bs - 1);
+
+      const type = g2[r][c];
+      if (!type) continue;
+
+      const pad = Math.max(1, Math.floor(bs * 0.12));
+      const color = COLOR[type] || "#e8f0ff";
+      const flashing = flash && clearRows.includes(r);
+
+      tCtx.fillStyle = flashing ? "rgba(255,255,255,0.75)" : color;
+      tCtx.fillRect(x + pad, y + pad, bs - 2*pad, bs - 2*pad);
+    }
+  }
+
+  // draw active piece
+  if (active){
+    const {shape, x:ax, y:ay, type} = active;
+    const pad = Math.max(1, Math.floor(bs * 0.12));
+    tCtx.fillStyle = COLOR[type] || "#e8f0ff";
+
+    for (let r=0; r<shape.length; r++){
+      for (let c=0; c<shape[r].length; c++){
+        if (!shape[r][c]) continue;
+        const gx = ax + c;
+        const gy = ay + r;
+        if (gy < 0) continue;
+        const px = gx*bs;
+        const py = gy*bs;
+        tCtx.fillRect(px + pad, py + pad, bs - 2*pad, bs - 2*pad);
+        tCtx.strokeStyle = "rgba(43,60,95,0.55)";
+        tCtx.strokeRect(px + 0.5, py + 0.5, bs - 1, bs - 1);
+      }
+    }
+  }
+}
+
+function drawNext(){
+  nextCtx.clearRect(0,0,nextCanvas.width,nextCanvas.height);
+  if (!nextPiece) return;
+
+  const shape = nextPiece.shape;
+  const type = nextPiece.type;
+
+  const cell = Math.floor(nextCanvas.width / 5);
+  const w = shape[0].length;
+  const h = shape.length;
+  const ox = Math.floor((nextCanvas.width  - w*cell)/2);
+  const oy = Math.floor((nextCanvas.height - h*cell)/2);
+
+  for (let r=0; r<h; r++){
+    for (let c=0; c<w; c++){
+      if (!shape[r][c]) continue;
+      const x = ox + c*cell;
+      const y = oy + r*cell;
+      const inset = Math.max(1, Math.floor(cell * 0.14));
+      nextCtx.fillStyle = COLOR[type] || "#e8f0ff";
+      nextCtx.fillRect(x + inset, y + inset, cell - 2*inset, cell - 2*inset);
+      nextCtx.strokeStyle = "rgba(43,60,95,0.65)";
+      nextCtx.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+    }
+  }
+}
+
+/* Proper lock-delay timing: dt-based accumulation when grounded */
+(function patchLockDelayTiming(){
+  const originalLoop = loop;
+  // Replace loop with a wrapped version that also handles dt-based lock timing.
+  // (We keep code readable by defining this once.)
+  window.loop = function(now){
+    if (!running) return;
+
+    const dt = now - lastTime;
+    lastTime = now;
+
+    if (clearing){
+      clearAccum += dt;
+      if (clearAccum >= flashDuration){
+        applyLineClear();
+        clearing = false;
+        clearRows = [];
+        clearAccum = 0;
+      }
+      drawAll(true);
+      requestAnimationFrame(window.loop);
+      return;
+    }
+
+    // dt-based lock accumulation if grounded
+    if (grounded){
+      maybeLock(dt);
+      if (!running){
+        drawAll(false);
+        return;
+      }
+    }
+
+    const interval = softDrop ? Math.max(50, fallInterval * 0.12) : fallInterval;
+    dropAccum += dt;
+
+    while (dropAccum >= interval){
+      dropAccum -= interval;
+
+      // Try move down
+      const ny = active ? active.y + 1 : 0;
+      if (active && !collides(active.x, ny, active.shape)){
+        active.y = ny;
+        grounded = false;
+        lockAccum = 0;
+      } else {
+        // grounded now
+        grounded = true;
+        // don't lock immediately; lock via maybeLock(dt) above and subsequent frames
+      }
+
+      if (!running) break;
+      if (clearing) break;
+    }
+
+    drawAll(false);
+    requestAnimationFrame(window.loop);
+  };
+})();
+
+/* Inputs */
+document.addEventListener("keydown", (e) => {
+  if (phase2Screen.style.display !== "block") return;
+
+  if (e.key === "ArrowLeft"){ e.preventDefault(); move(-1); }
+  else if (e.key === "ArrowRight"){ e.preventDefault(); move(1); }
+  else if (e.key === "ArrowUp"){ e.preventDefault(); rotateCW(); }
+  else if (e.key === "ArrowDown"){ e.preventDefault(); softDrop = true; }
+});
+
+document.addEventListener("keyup", (e) => {
+  if (e.key === "ArrowDown"){ softDrop = false; }
+});
+
+btnLeft.addEventListener("click", () => move(-1));
+btnRight.addEventListener("click", () => move(1));
+btnRotate.addEventListener("click", () => rotateCW());
+
+function pressDownStart(e){ e.preventDefault(); softDrop = true; }
+function pressDownEnd(e){ e.preventDefault(); softDrop = false; }
+
+btnDown.addEventListener("mousedown", pressDownStart);
+btnDown.addEventListener("mouseup", pressDownEnd);
+btnDown.addEventListener("mouseleave", pressDownEnd);
+
+btnDown.addEventListener("touchstart", pressDownStart, {passive:false});
+btnDown.addEventListener("touchend", pressDownEnd, {passive:false});
+btnDown.addEventListener("touchcancel", pressDownEnd, {passive:false});
+
+restartPhase2Btn.addEventListener("click", () => restartPhase2());
+
+/* =========================================================
+   Start / Restart wiring
+========================================================= */
+document.getElementById("startBtn").addEventListener("click", () => {
+  showScreen("p1");
+  phaseSub.textContent = "Phase 1: Data Mining";
+  restartBtn.style.display = "inline-block";
+
+  pillFound.style.display = "inline-block";
+  pillLines.style.display = "none";
+
+  startPhase1();
+});
+
+restartBtn.addEventListener("click", () => {
+  // Restart should restart Phase 1 while in Phase 1
+  if (phase1Screen.style.display === "block"){
+    startPhase1();
+  }
+});
+</script>
+</body>
+</html>
